@@ -165,7 +165,7 @@ namespace Seedverse.UI
                 GUI.Label(new Rect(0, y - 46, Screen.width, 24),
                     selected.IsFood ? $"{selected.displayName} · Clic droit pour manger" : selected.displayName, _hint);
             if (!UIState.AnyOpen)
-                GUI.Label(new Rect(0, Screen.height - 18, Screen.width, 18), "Tab : inventaire et fabrication", new GUIStyle(_hint) { fontSize = 12 });
+                GUI.Label(new Rect(0, Screen.height - 18, Screen.width, 18), "Tab : inventaire et fabrication · F6 : musique · F7 / F8 : volume", new GUIStyle(_hint) { fontSize = 12 });
         }
 
         void DrawSurvival()

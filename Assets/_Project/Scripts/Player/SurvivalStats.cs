@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using Seedverse.Core;
 using Seedverse.Inventory;
+using Seedverse.Sound;
 using UnityEngine;
 
 namespace Seedverse.Player
@@ -65,6 +66,7 @@ namespace Seedverse.Player
             if (!inventory.TryRemove(food, 1)) return false;
             Hunger = Mathf.Min(Max, Hunger + food.foodValue);
             Notifications.Push($"Miam ! +{food.foodValue} faim");
+            Sfx.Play("eat", 0.7f);
             return true;
         }
 

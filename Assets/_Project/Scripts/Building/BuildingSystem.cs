@@ -2,6 +2,7 @@ using Seedverse.Core;
 using Seedverse.Data;
 using Seedverse.Harvesting;
 using Seedverse.Inventory;
+using Seedverse.Sound;
 using Seedverse.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -370,6 +371,7 @@ namespace Seedverse.Building
         {
             if (!inventory.TryRemoveAll(Selected.cost)) return;
             Spawn(Selected, pos, rot, Time.time);
+            Sfx.PlayAt("build", pos, 0.8f);
         }
 
         static Transform _sharedRoot;
@@ -406,6 +408,7 @@ namespace Seedverse.Building
                 if (left > 0) Notifications.Push("Inventaire plein : ressources perdues");
             }
             Notifications.Push(full ? "Démoli (100 % rendu)" : "Démoli (50 % rendu)");
+            Sfx.PlayAt("demolish", piece.transform.position, 0.8f);
             Destroy(piece.gameObject);
         }
 

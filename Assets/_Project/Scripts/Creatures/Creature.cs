@@ -3,6 +3,7 @@ using Seedverse.Building;
 using Seedverse.Core;
 using Seedverse.Harvesting;
 using Seedverse.Inventory;
+using Seedverse.Sound;
 using Seedverse.World;
 using UnityEngine;
 
@@ -349,6 +350,7 @@ namespace Seedverse.Creatures
         void Jump()
         {
             if (_visual != null) _visual.Jump();
+            GameAudio.Voice(this, true);
         }
 
         // ---------- Reproduction ----------
@@ -379,6 +381,7 @@ namespace Seedverse.Creatures
             baby.age = 0f;
             baby.home = following ? pos : home;
             baby.happySeconds = 60f;
+            GameAudio.Voice(baby, true);
             Notifications.Push($"Un bébé {data.displayName} est né !");
         }
     }

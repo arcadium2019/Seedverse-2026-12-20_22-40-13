@@ -1,5 +1,6 @@
 using Seedverse.Core;
 using Seedverse.Data;
+using Seedverse.Sound;
 using UnityEngine;
 
 namespace Seedverse.Inventory
@@ -30,6 +31,7 @@ namespace Seedverse.Inventory
                 Notifications.Push("Inventaire plein");
                 return false;
             }
+            Sfx.Play("craft", 0.7f);
             return true;
         }
     }

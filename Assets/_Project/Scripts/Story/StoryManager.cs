@@ -3,6 +3,7 @@ using Seedverse.Building;
 using Seedverse.Core;
 using Seedverse.Farming;
 using Seedverse.Inventory;
+using Seedverse.Sound;
 using Seedverse.World;
 using UnityEngine;
 
@@ -101,6 +102,7 @@ namespace Seedverse.Story
                         _completed.Add(o.id);
                         AddLog(o.log);
                         Notifications.Push($"Tâche accomplie : {o.text}");
+                        Sfx.Play("objective", 0.8f, 0f);
                     }
                     else actDone = false;
                 }

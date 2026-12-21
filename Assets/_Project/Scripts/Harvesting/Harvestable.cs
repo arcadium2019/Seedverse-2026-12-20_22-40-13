@@ -1,6 +1,7 @@
 using System.Collections;
 using Seedverse.Core;
 using Seedverse.Inventory;
+using Seedverse.Sound;
 using UnityEngine;
 
 namespace Seedverse.Harvesting
@@ -48,6 +49,7 @@ namespace Seedverse.Harvesting
             _healthLeft -= goodTool ? ToolDamage : HandDamage;
             StopAllCoroutines();
             transform.localScale = _baseScale;
+            PlayHitSound(_healthLeft <= 0);
             if (_healthLeft > 0) { StartCoroutine(Punch()); return false; }
 
             int total = goodTool ? amount * 2 : amount;
@@ -57,6 +59,14 @@ namespace Seedverse.Harvesting
             if (bonusItem != null && Random.value < bonusChance) inventory.Add(bonusItem, Random.Range(bonusMin, Mathf.Max(bonusMin, bonusMax) + 1));
             StartCoroutine(Respawn());
             return true;
+        }
+
+        void PlayHitSound(bool last)
+        {
+            string material = preferredTool == ToolKind.Axe ? "wood" : preferredTool == ToolKind.Pickaxe ? "stone" : "leaf";
+            var spot = transform.position + Vector3.up;
+            Sfx.PlayAt("hit_" + material, spot, 0.8f);
+            if (last && material != "leaf") Sfx.PlayAt("break_" + material, spot, 0.9f);
         }
 
         IEnumerator Punch()

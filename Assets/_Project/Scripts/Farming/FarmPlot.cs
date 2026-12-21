@@ -1,5 +1,6 @@
 using Seedverse.Core;
 using Seedverse.Inventory;
+using Seedverse.Sound;
 using UnityEngine;
 
 namespace Seedverse.Farming
@@ -61,6 +62,7 @@ namespace Seedverse.Farming
             Watered = false;
             RefreshVisual(true);
             Notifications.Push($"{crop.displayName} planté(e)");
+            Sfx.PlayAt("plant", transform.position, 0.8f);
             Story.StoryManager.Instance?.OnPlanted();
             return true;
         }
@@ -71,11 +73,13 @@ namespace Seedverse.Farming
             Watered = true;
             RefreshVisual(true);
             Notifications.Push("Arrosé : pousse 2 fois plus vite");
+            Sfx.PlayAt("water", transform.position, 0.8f);
         }
 
         public void Harvest(PlayerInventory inventory)
         {
             if (!IsRipe) return;
+            Sfx.PlayAt("harvest", transform.position, 0.8f);
             inventory.Add(Crop.product, Crop.productCount);
             if (Crop.seedsReturned > 0) inventory.Add(Crop.seed, Crop.seedsReturned + (Random.value < 0.5f ? 1 : 0));
             Crop = null;

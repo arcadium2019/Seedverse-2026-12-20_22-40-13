@@ -1,4 +1,5 @@
 using System.Collections;
+using Seedverse.Sound;
 using UnityEngine;
 
 namespace Seedverse.Building
@@ -17,6 +18,7 @@ namespace Seedverse.Building
         public void Toggle(Vector3 userPosition)
         {
             IsOpen = !IsOpen;
+            Sfx.PlayAt(IsOpen ? "door_open" : "door_close", transform.position + Vector3.up, 0.8f);
             float side = swingAway && transform.InverseTransformPoint(userPosition).z > 0f ? 1f : -1f;
             StopAllCoroutines();
             StartCoroutine(Swing(IsOpen ? side * OpenAngle : 0f));
