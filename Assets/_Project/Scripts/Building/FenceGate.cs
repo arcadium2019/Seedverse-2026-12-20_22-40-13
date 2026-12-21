@@ -3,17 +3,23 @@ using UnityEngine;
 
 namespace Seedverse.Building
 {
-    /// <summary>Portillon de clôture : E pour ouvrir ou fermer.</summary>
+    /// <summary>Portillon de clôture ou porte de maison : E pour ouvrir ou fermer.</summary>
     public class FenceGate : MonoBehaviour
     {
+        const float OpenAngle = 100f;
+
         public Transform leaf;
+        public string label = "Portillon";
+        [Tooltip("S'ouvre toujours du côté opposé au joueur (portes).")]
+        public bool swingAway;
         public bool IsOpen { get; private set; }
 
-        public void Toggle()
+        public void Toggle(Vector3 userPosition)
         {
             IsOpen = !IsOpen;
+            float side = swingAway && transform.InverseTransformPoint(userPosition).z > 0f ? 1f : -1f;
             StopAllCoroutines();
-            StartCoroutine(Swing(IsOpen ? -100f : 0f));
+            StartCoroutine(Swing(IsOpen ? side * OpenAngle : 0f));
         }
 
         IEnumerator Swing(float targetAngle)

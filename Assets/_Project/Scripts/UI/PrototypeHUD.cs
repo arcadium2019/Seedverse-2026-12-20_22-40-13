@@ -118,7 +118,7 @@ namespace Seedverse.UI
             }
             if (interactor.CurrentGate != null)
             {
-                GUI.Label(new Rect(cx - 300, cy + 28, 600, 30), $"Portillon · E pour {(interactor.CurrentGate.IsOpen ? "fermer" : "ouvrir")}", _big);
+                GUI.Label(new Rect(cx - 300, cy + 28, 600, 30), $"{interactor.CurrentGate.label} · E pour {(interactor.CurrentGate.IsOpen ? "fermer" : "ouvrir")}", _big);
                 return;
             }
             if (interactor.CurrentPlot != null)

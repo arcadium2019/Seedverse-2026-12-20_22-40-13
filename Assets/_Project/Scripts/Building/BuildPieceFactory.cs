@@ -4,8 +4,10 @@ using UnityEngine;
 namespace Seedverse.Building
 {
     /// <summary>
-    /// Fabrique le visuel d'une pièce à partir de cubes (prototype, remplacé par de vrais modèles à l'étape 6).
+    /// Fabrique le visuel d'une pièce avec les modèles Blender, ou des cubes si un modèle manque.
+    /// Les collisions restent des boîtes simples, indépendantes du modèle.
     /// Pivots : fondation = centre du dessus ; mur, porte, plafond, coffre = centre du bas.
+    /// Les poteaux et poutres des modèles sont centrés sur les lignes de la grille : deux voisins les partagent.
     /// Grille : 4 m de côté, murs de 3 m de haut.
     /// </summary>
     public static class BuildPieceFactory
@@ -23,18 +25,37 @@ namespace Seedverse.Building
             switch (data.shape)
             {
                 case BuildShape.Foundation:
-                    Cube(root.transform, new Vector3(0, -2f, 0), new Vector3(Grid, 4f, Grid), c); // profonde : on peut la surélever
+                    Solid(root.transform, "Foundation", c, (new Vector3(0, -2f, 0), new Vector3(Grid, 4f, Grid))); // profonde : on peut la surélever
                     break;
                 case BuildShape.Wall:
-                    Cube(root.transform, new Vector3(0, WallHeight / 2, 0), new Vector3(Grid, WallHeight, 0.3f), c);
+                    Solid(root.transform, "Wall", c, (new Vector3(0, WallHeight / 2, 0), new Vector3(Grid, WallHeight, 0.3f)));
                     break;
                 case BuildShape.Doorway:
-                    Cube(root.transform, new Vector3(-1.4f, WallHeight / 2, 0), new Vector3(1.2f, WallHeight, 0.3f), c);
-                    Cube(root.transform, new Vector3(1.4f, WallHeight / 2, 0), new Vector3(1.2f, WallHeight, 0.3f), c);
-                    Cube(root.transform, new Vector3(0, 2.6f, 0), new Vector3(1.6f, 0.8f, 0.3f), dark);
+                    Solid(root.transform, "Doorway", c,
+                        (new Vector3(-1.4f, WallHeight / 2, 0), new Vector3(1.2f, WallHeight, 0.3f)),
+                        (new Vector3(1.4f, WallHeight / 2, 0), new Vector3(1.2f, WallHeight, 0.3f)),
+                        (new Vector3(0, 2.6f, 0), new Vector3(1.6f, 0.8f, 0.3f)));
+                    if (!ghost) root.AddComponent<DoorFrame>();
                     break;
+                case BuildShape.Door:
+                {
+                    // Battant : pivote autour du montant gauche de l'encadrement.
+                    var leaf = new GameObject("Battant").transform;
+                    leaf.SetParent(root.transform, false);
+                    leaf.localPosition = new Vector3(-0.78f, 0, 0);
+                    var model = Solid(leaf, "Door", c, (new Vector3(0.78f, 1.1f, 0), new Vector3(1.56f, 2.14f, 0.1f)));
+                    if (model != null) model.transform.localPosition = Vector3.zero; // le pivot du modèle est la charnière
+                    if (!ghost)
+                    {
+                        var gate = root.AddComponent<FenceGate>();
+                        gate.leaf = leaf;
+                        gate.label = data.displayName;
+                        gate.swingAway = true;
+                    }
+                    break;
+                }
                 case BuildShape.Ceiling:
-                    Cube(root.transform, new Vector3(0, CeilingThickness / 2, 0), new Vector3(Grid, CeilingThickness, Grid), c);
+                    Solid(root.transform, "Ceiling", c, (new Vector3(0, CeilingThickness / 2, 0), new Vector3(Grid, CeilingThickness, Grid)));
                     break;
                 case BuildShape.Chest:
                     Cube(root.transform, new Vector3(0, 0.35f, 0), new Vector3(1.2f, 0.7f, 0.7f), c);
@@ -88,6 +109,35 @@ namespace Seedverse.Building
                 if (data.shape == BuildShape.FarmPlot) root.AddComponent<Seedverse.Farming.FarmPlot>();
             }
             return root;
+        }
+
+        static readonly Color Wood = new(0.86f, 0.66f, 0.48f);
+
+        /// <summary>Couleur de chaque matériau des modèles (nom donné dans Blender) à partir de la couleur de la pièce.</summary>
+        static Color Palette(string material, Color main) => material switch
+        {
+            "Main2" => ModelLibrary.Shade(main, 0.94f),
+            "Dark" => ModelLibrary.Shade(main, 0.72f),
+            "Wood" => Wood,
+            "Wood2" => ModelLibrary.Shade(Wood, 0.94f),
+            "WoodDark" => ModelLibrary.Shade(Wood, 0.72f),
+            "Metal" => new Color(0.50f, 0.50f, 0.60f),
+            _ => main,
+        };
+
+        /// <summary>Modèle 3D + boîtes de collision. Sans modèle, les boîtes sont affichées comme des cubes.</summary>
+        static GameObject Solid(Transform parent, string modelName, Color color, params (Vector3 center, Vector3 size)[] boxes)
+        {
+            var model = ModelLibrary.Instantiate(modelName, parent, m => Palette(m, color), modelName != "Door");
+            foreach (var (center, size) in boxes)
+            {
+                if (model == null) { Cube(parent, center, size, color); continue; }
+                var box = new GameObject("Collision").AddComponent<BoxCollider>();
+                box.transform.SetParent(parent, false);
+                box.transform.localPosition = center;
+                box.size = size;
+            }
+            return model;
         }
 
         static void Cube(Transform parent, Vector3 pos, Vector3 scale, Color color)

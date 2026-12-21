@@ -32,7 +32,7 @@ namespace Seedverse.Creatures
         public bool IsAdult => age >= 1f;
         public bool IsHappy => happySeconds > 0f;
 
-        Transform _body;
+        CreatureVisual _visual;
         readonly List<WorldPickup> _dropped = new();
 
         /// <summary>Au plus 3 œufs non ramassés par animal, pour ne pas en remplir l'île.</summary>
@@ -43,7 +43,11 @@ namespace Seedverse.Creatures
         }
         Vector3 _target;
         float _nextTargetTime;
-        float _hopTime;
+        float _restUntil;
+        float _speed;
+        float _turnVelocity;
+        float _avoidSide = 1f;
+        bool _catchingUp;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { All.Clear(); Island = null; }
@@ -53,7 +57,7 @@ namespace Seedverse.Creatures
 
         void Start()
         {
-            _body = transform.Find("Corps");
+            _visual = GetComponent<CreatureVisual>();
             if (home == Vector3.zero) home = transform.position;
             _target = transform.position;
             ApplyScale();
@@ -107,49 +111,129 @@ namespace Seedverse.Creatures
 
         void Move(float dt)
         {
+            if (dt <= 0f) return;
             var player = Camera.main != null ? Camera.main.transform.root : null;
-            float speed;
-            Vector3 pos = transform.position;
+            Vector3 start = transform.position, pos = start;
+            float wanted = 0f;
+            bool follow = following && player != null;
 
-            if (following && player != null)
+            if (follow)
             {
+                // Écart entre départ et arrêt, pour ne pas hésiter à chaque petit pas du joueur.
                 _target = player.position;
-                speed = 4.5f;
-                if (Vector3.Distance(Flat(pos), Flat(_target)) < 2.5f) speed = 0f;
+                float distance = Vector3.Distance(Flat(pos), Flat(_target));
+                if (distance > 3f) _catchingUp = true;
+                else if (distance < 2.4f) _catchingUp = false;
+                if (_catchingUp) wanted = Mathf.Clamp((distance - 1.8f) * 1.8f, 1.2f, MaxSpeed);
             }
-            else
+            else if (Time.time >= _restUntil)
             {
-                speed = 1.3f;
-                if (Time.time >= _nextTargetTime || Vector3.Distance(Flat(pos), Flat(_target)) < 0.3f) PickWanderTarget();
+                // Balade, pause, balade...
+                if (Time.time >= _nextTargetTime || Vector3.Distance(Flat(pos), Flat(_target)) < 0.35f) Rest();
+                else wanted = WalkSpeed;
             }
 
             Vector3 dir = Flat(_target) - Flat(pos);
-            bool moving = speed > 0f && dir.sqrMagnitude > 0.09f;
-            if (moving)
+            float yaw = transform.eulerAngles.y;
+            if (wanted > 0f && dir.sqrMagnitude > 0.09f)
             {
                 dir.Normalize();
+                if (AnimalAhead(pos, dir)) wanted *= 0.3f; // pas de bousculade : il ralentit et contourne
                 // Les clôtures, portillons fermés et murs arrêtent toujours les animaux, même quand ils te suivent.
-                // Bloqué : on essaie de longer l'obstacle (45° puis 90° de chaque côté).
-                bool moved = false;
+                // Bloqué : on essaie de longer l'obstacle (45° puis 90°), en gardant le même côté.
+                Vector3? free = null;
                 foreach (float angle in new[] { 0f, 45f, -45f, 90f, -90f })
                 {
-                    Vector3 d = Quaternion.Euler(0f, angle, 0f) * dir;
-                    Vector3 next = pos + d * speed * dt;
-                    if (Blocked(next, d)) continue;
-                    pos = next;
-                    transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(d), dt * 6f);
-                    moved = true;
+                    Vector3 d = Quaternion.Euler(0f, angle * _avoidSide, 0f) * dir;
+                    if (Blocked(pos + d * wanted * dt, d)) continue;
+                    if (angle < 0f) _avoidSide = -_avoidSide;
+                    free = d;
                     break;
                 }
-                if (!moved)
+
+                if (free is Vector3 heading)
                 {
-                    moving = false;
-                    if (!following) PickWanderTarget();
+                    // Il se tourne d'abord, puis avance droit devant lui.
+                    yaw = Mathf.SmoothDampAngle(yaw, Quaternion.LookRotation(heading).eulerAngles.y, ref _turnVelocity, follow ? 0.15f : 0.35f, follow ? 360f : 160f, dt);
+                    Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                    wanted *= Mathf.Clamp01(Vector3.Dot(forward, heading) * 1.4f - 0.3f);
+                    _speed = Mathf.MoveTowards(_speed, wanted, 7f * dt);
+                    if (!Blocked(pos + forward * _speed * dt, forward)) pos += forward * _speed * dt;
+                    else if (!Blocked(pos + heading * _speed * dt, heading)) pos += heading * _speed * dt;
+                    else _speed = 0f;
+                }
+                else
+                {
+                    _speed = 0f;
+                    _turnVelocity = 0f;
+                    if (!follow) Rest();
                 }
             }
+            else
+            {
+                // Arrêt en douceur ; l'animal qui te suit se tourne vers toi.
+                _speed = Mathf.MoveTowards(_speed, 0f, 7f * dt);
+                Vector3 forward = Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+                if (_speed > 0f && !Blocked(pos + forward * _speed * dt, forward)) pos += forward * _speed * dt;
+                if (follow && dir.sqrMagnitude > 0.09f && Vector3.Angle(forward, dir) > 20f)
+                    yaw = Mathf.SmoothDampAngle(yaw, Quaternion.LookRotation(dir).eulerAngles.y, ref _turnVelocity, 0.3f, 300f, dt);
+                else _turnVelocity = 0f;
+            }
+
+            pos = KeepApart(pos, dt);
             pos.y = GroundAt(pos);
-            transform.position = pos;
-            Animate(moving, dt);
+            transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, yaw, 0f));
+
+            if (_visual == null) return;
+            if (Mathf.Abs(pos.y - start.y) > 0.08f) _visual.AbsorbStep((pos.y - start.y) / transform.localScale.y);
+            _visual.Tick(Vector3.Distance(Flat(pos), Flat(start)) / dt, _turnVelocity, transform.localScale.x, dt);
+        }
+
+        bool AnimalAhead(Vector3 pos, Vector3 dir)
+        {
+            foreach (var other in All)
+            {
+                if (other == this || other.data == null) continue;
+                Vector3 to = Flat(other.transform.position) - Flat(pos);
+                if (to.magnitude < BodyRadius + other.BodyRadius && Vector3.Dot(to.normalized, dir) > 0.3f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Les animaux s'écartent doucement les uns des autres, sans jamais être poussés dans un obstacle.</summary>
+        Vector3 KeepApart(Vector3 pos, float dt)
+        {
+            Vector3 push = Vector3.zero;
+            foreach (var other in All)
+            {
+                if (other == this || other.data == null) continue;
+                Vector3 away = Flat(pos) - Flat(other.transform.position);
+                float overlap = BodyRadius + other.BodyRadius - away.magnitude;
+                if (overlap < 0.03f || Mathf.Abs(pos.y - other.transform.position.y) > 1f) continue;
+                if (away.sqrMagnitude < 0.0001f) away = Quaternion.Euler(0f, All.IndexOf(this) * 77f, 0f) * Vector3.forward;
+                // Le plus gros bouge moins que le petit.
+                push += away.normalized * overlap * 2f * other.BodyRadius / (BodyRadius + other.BodyRadius);
+            }
+            if (push == Vector3.zero) return pos;
+            Vector3 step = Vector3.ClampMagnitude(push * 6f, 2.5f) * Mathf.Min(dt, 0.05f);
+            // Contre une clôture, il glisse le long au lieu de rester coincé.
+            foreach (float angle in new[] { 0f, 60f, -60f, 90f, -90f })
+            {
+                Vector3 d = Quaternion.Euler(0f, angle, 0f) * step;
+                if (!Blocked(pos + d, d.normalized)) return pos + d;
+            }
+            return pos;
+        }
+
+        const float MaxSpeed = 4.5f;
+        float WalkSpeed => data.shape == CreatureShape.Moumou ? 1.2f : 1f;
+
+        /// <summary>Petite pause sur place, puis nouvelle destination.</summary>
+        void Rest()
+        {
+            _restUntil = Time.time + Random.Range(2f, 6f);
+            PickWanderTarget();
+            _nextTargetTime = _restUntil + Random.Range(5f, 10f);
         }
 
         float BodyRadius => (data.shape == CreatureShape.Moumou ? 0.65f : 0.4f) * transform.localScale.x;
@@ -185,7 +269,6 @@ namespace Seedverse.Creatures
                 var candidate = home + new Vector3(r.x, 0, r.y);
                 if (Island == null || Island.HeightAt(candidate.x, candidate.z) > 0.8f) { _target = candidate; break; }
             }
-            _nextTargetTime = Time.time + Random.Range(3f, 7f);
         }
 
         float GroundAt(Vector3 pos)
@@ -202,16 +285,6 @@ namespace Seedverse.Creatures
             }
             if (best > float.MinValue) return best;
             return Island != null ? Island.HeightAt(pos.x, pos.z) : pos.y;
-        }
-
-        void Animate(bool moving, float dt)
-        {
-            if (_body == null) return;
-            _hopTime += dt * (moving ? 10f : 2f);
-            float hop = moving ? Mathf.Abs(Mathf.Sin(_hopTime)) * 0.18f : Mathf.Sin(_hopTime) * 0.02f;
-            float squash = 1f + (moving ? (0.5f - Mathf.Abs(Mathf.Sin(_hopTime))) * 0.12f : 0f);
-            _body.localPosition = new Vector3(0, hop, 0);
-            _body.localScale = new Vector3(1f / Mathf.Sqrt(squash), squash, 1f / Mathf.Sqrt(squash));
         }
 
         void ApplyScale() => transform.localScale = Vector3.one * Mathf.Lerp(0.5f, 1f, age);
@@ -273,7 +346,10 @@ namespace Seedverse.Creatures
             Notifications.Push(following ? $"{data.displayName} te suit" : $"{data.displayName} reste ici");
         }
 
-        void Jump() => _hopTime = 0f;
+        void Jump()
+        {
+            if (_visual != null) _visual.Jump();
+        }
 
         // ---------- Reproduction ----------
 

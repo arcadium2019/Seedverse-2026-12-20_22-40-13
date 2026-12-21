@@ -101,7 +101,7 @@ namespace Seedverse.Player
                 if (CurrentGlitch != null) { CurrentGlitch.Examine(); return; }
                 if (CurrentCreature != null) { CurrentCreature.Interact(inventory); return; }
                 if (CurrentPlot != null) { UsePlot(CurrentPlot); return; }
-                if (CurrentGate != null) { CurrentGate.Toggle(); return; }
+                if (CurrentGate != null) { CurrentGate.Toggle(transform.position); return; }
             }
 
             // Clic droit avec de la nourriture en main : manger.

@@ -92,6 +92,7 @@ namespace Seedverse.Harvesting
         {
             foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = visible;
             foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = visible;
+            if (visible && TryGetComponent<PlayerPassThrough>(out var pass)) pass.Apply();
         }
     }
 }

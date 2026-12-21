@@ -30,6 +30,8 @@ namespace Seedverse.Building
         int _rotationSteps;
         int _fenceTurn; // 0 = tout droit, 1 = angle d'un côté, -1 = angle de l'autre
 
+        // Une porte partage la position de son encadrement : la viser revient à viser le mur.
+        static bool IsWallLike(BuildShape shape) => shape == BuildShape.Wall || shape == BuildShape.Doorway || shape == BuildShape.Door;
         static bool IsFenceLike(BuildShape shape) => shape == BuildShape.Fence || shape == BuildShape.FenceGate;
         public bool SelectedIsFence => Selected != null && IsFenceLike(Selected.shape);
         public string FenceTurnText => _fenceTurn == 0 ? "tout droit" : _fenceTurn == 1 ? "angle à droite" : "angle à gauche";
@@ -109,14 +111,17 @@ namespace Seedverse.Building
             bool hasHit = Physics.Raycast(ray, out var hit, reach, ~0, QueryTriggerInteraction.Ignore);
             DemolishTarget = hasHit ? hit.collider.GetComponentInParent<BuildPiece>() : null;
 
-            bool placeable = TryComputePlacement(hasHit, hit, out var pos, out var rot);
+            bool isDoor = Selected.shape == BuildShape.Door;
+            bool placeable = isDoor
+                ? TryPlaceDoor(ray, hasHit ? hit.distance + 0.3f : reach, out var pos, out var rot)
+                : TryComputePlacement(hasHit, hit, out pos, out rot);
             if (!placeable) pos = ray.GetPoint(5f);
             if (!placeable) rot = Quaternion.Euler(0, viewCamera.transform.eulerAngles.y, 0);
 
             ShowGhost(pos, rot);
             bool affordable = inventory.Has(Selected.cost);
             CurrentValid = placeable && affordable && !Overlaps();
-            if (!placeable) BlockReason = "Vise une fondation, un mur ou le sol";
+            if (!placeable) BlockReason = isDoor ? "Vise un mur avec porte" : "Vise une fondation, un mur ou le sol";
             else if (!affordable) BlockReason = "Ressources insuffisantes";
             SetGhostColor(CurrentValid);
 
@@ -130,6 +135,15 @@ namespace Seedverse.Building
         }
 
         // ---------- Calcul de la position (accroche) ----------
+
+        /// <summary>La porte se pose dans l'encadrement visé, même en regardant à travers l'ouverture.</summary>
+        static bool TryPlaceDoor(Ray ray, float maxDistance, out Vector3 pos, out Quaternion rot)
+        {
+            var frame = DoorFrame.Aimed(ray, maxDistance);
+            pos = frame != null ? frame.transform.position : default;
+            rot = frame != null ? frame.transform.rotation : Quaternion.identity;
+            return frame != null;
+        }
 
         bool TryComputePlacement(bool hasHit, RaycastHit hit, out Vector3 pos, out Quaternion rot)
         {
@@ -162,7 +176,7 @@ namespace Seedverse.Building
                         float top = piece.Shape == BuildShape.Ceiling ? BuildPieceFactory.CeilingThickness : 0f;
                         return Edge(piece.transform, hit.point, top, out pos, out rot);
                     }
-                    if (piece != null && (piece.Shape == BuildShape.Wall || piece.Shape == BuildShape.Doorway))
+                    if (piece != null && IsWallLike(piece.Shape))
                     {
                         var t = piece.transform;
                         Vector3 local = Quaternion.Inverse(t.rotation) * (hit.point - t.position);
@@ -189,7 +203,7 @@ namespace Seedverse.Building
                     return false;
 
                 case BuildShape.Ceiling:
-                    if (piece != null && (piece.Shape == BuildShape.Wall || piece.Shape == BuildShape.Doorway))
+                    if (piece != null && IsWallLike(piece.Shape))
                     {
                         var t = piece.transform;
                         float side = Mathf.Sign(Vector3.Dot(viewCamera.transform.position - t.position, t.forward));
@@ -303,7 +317,12 @@ namespace Seedverse.Building
             if (_ghost == null || (!force && valid == _ghostValid)) return;
             _ghostValid = valid;
             var mat = MaterialLibrary.GetTransparent(valid ? GhostOk : GhostBad);
-            foreach (var r in _ghost.GetComponentsInChildren<Renderer>()) r.sharedMaterial = mat;
+            foreach (var r in _ghost.GetComponentsInChildren<Renderer>())
+            {
+                var mats = r.sharedMaterials; // un modèle a plusieurs matériaux
+                for (int i = 0; i < mats.Length; i++) mats[i] = mat;
+                r.sharedMaterials = mats;
+            }
         }
 
         /// <summary>Raison pour laquelle la pièce est rouge (affichée sous le viseur).</summary>
@@ -330,6 +349,8 @@ namespace Seedverse.Building
                     if (other != null)
                     {
                         if (ignoreFoundations && other.Shape == BuildShape.Foundation) continue;
+                        // Une porte se pose dans son encadrement.
+                        if (Selected.shape == BuildShape.Door && other.Shape == BuildShape.Doorway) continue;
                         // Deux clôtures se rejoignent par leurs poteaux.
                         if (isFence && IsFenceLike(other.Shape) && Vector3.Distance(other.transform.position, _ghost.transform.position) > 0.5f) continue;
                         BlockReason = $"Touche : {other.data.displayName}";
@@ -373,6 +394,11 @@ namespace Seedverse.Building
                 Notifications.Push("Vide le coffre avant de le démolir");
                 return;
             }
+            // La porte part avec son encadrement (elle est remboursée aussi).
+            var frame = piece.GetComponent<DoorFrame>();
+            var door = frame != null ? frame.FindDoor() : null;
+            if (door != null) Demolish(door);
+
             bool full = piece.FullRefund;
             foreach (var ing in piece.Refund())
             {

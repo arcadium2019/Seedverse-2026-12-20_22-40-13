@@ -42,6 +42,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 990159f10e9bebe4d987cb4f86da4fd4, type: 2}
   - {fileID: 11400000, guid: ff6c6dafc6a3582498af8b362a6d9d92, type: 2}
   - {fileID: 11400000, guid: 361c5ad6b854adc43a1bc4b81487ce0e, type: 2}
+  - {fileID: 11400000, guid: 7d1c5e0b9a3f4c62b8e4a1f05d2c9e37, type: 2}
   crops:
   - {fileID: 11400000, guid: da05997c21b3e40429110d22b42f81f1, type: 2}
   - {fileID: 11400000, guid: f4cfab1a077446c43bbd9f3851297bb3, type: 2}

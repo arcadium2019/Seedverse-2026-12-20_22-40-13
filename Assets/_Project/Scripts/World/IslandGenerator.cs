@@ -250,14 +250,61 @@ namespace Seedverse.World
         void MakeFiber(Transform parent, Vector3 pos, System.Random rng)
         {
             var root = NewResource(parent, "Herbes hautes", pos, rng, 0.8f, 1.2f);
-            Primitive(PrimitiveType.Sphere, root, new Vector3(0, 0.3f, 0), new Vector3(0.9f, 0.7f, 0.9f),
-                new Color(0.85f, 0.92f, 0.45f));
+            var tallMat = TallGrassMaterial();
+            if (tallMat != null)
+            {
+                // Vraie touffe d'herbe haute (environ 1,3 m) qui ondule au vent, plus jaune que l'herbe du sol.
+                _tallGrassMesh ??= GrassField.BuildBladeMesh();
+                for (int i = 0; i < 7; i++)
+                {
+                    float a = i / 7f * Mathf.PI * 2f + (float)rng.NextDouble();
+                    float r = i == 0 ? 0f : 0.25f + (float)rng.NextDouble() * 0.2f;
+                    var tuft = new GameObject("Brins");
+                    tuft.transform.SetParent(root, false);
+                    tuft.transform.localPosition = new Vector3(Mathf.Cos(a) * r, -0.05f, Mathf.Sin(a) * r);
+                    tuft.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                    float tuftHeight = Mathf.Lerp(1.1f, 1.5f, (float)rng.NextDouble());
+                    tuft.transform.localScale = new Vector3(1.3f, tuftHeight, 1.3f);
+                    tuft.AddComponent<MeshFilter>().sharedMesh = _tallGrassMesh;
+                    var mr = tuft.AddComponent<MeshRenderer>();
+                    mr.sharedMaterial = tallMat;
+                    mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+                var box = root.gameObject.AddComponent<BoxCollider>();
+                box.center = new Vector3(0, 0.6f, 0);
+                box.size = new Vector3(1f, 1.2f, 1f);
+                // Le joueur traverse les hautes herbes, mais peut toujours les viser pour les récolter.
+                root.gameObject.AddComponent<PlayerPassThrough>();
+            }
+            else
+            {
+                Primitive(PrimitiveType.Sphere, root, new Vector3(0, 0.3f, 0), new Vector3(0.9f, 0.7f, 0.9f),
+                    new Color(0.85f, 0.92f, 0.45f));
+            }
             SetupHarvest(root, fiber, "Herbes hautes", 1, 2, ToolKind.None, 45f);
             var h = root.GetComponent<Harvestable>();
             h.bonusItem = wheatSeeds;
             h.bonusChance = 1f; // toujours des graines : 1 ou 2 (une chance sur deux)
             h.bonusMin = 1;
             h.bonusMax = 2;
+        }
+
+        Mesh _tallGrassMesh;
+        Material _tallGrassMat;
+        bool _tallGrassChecked;
+
+        Material TallGrassMaterial()
+        {
+            if (_tallGrassChecked) return _tallGrassMat;
+            _tallGrassChecked = true;
+            if (!VisualStyle.UseToon) return null;
+            var shader = Shader.Find("Seedverse/Grass");
+            if (shader == null || !shader.isSupported) return null;
+            _tallGrassMat = new Material(shader);
+            _tallGrassMat.SetColor("_BaseColor", new Color(0.42f, 0.62f, 0.30f));
+            _tallGrassMat.SetColor("_TipColor", new Color(0.93f, 0.92f, 0.52f));
+            _tallGrassMat.SetFloat("_WindStrength", 0.18f);
+            return _tallGrassMat;
         }
 
         void MakeBerryBush(Transform parent, Vector3 pos, System.Random rng)

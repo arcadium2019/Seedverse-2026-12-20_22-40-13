@@ -200,6 +200,7 @@ namespace Seedverse.EditorTools
                 Piece("FarmPlot", "Parcelle", BuildShape.FarmPlot, new Color(0.62f, 0.45f, 0.33f), (wood, 2), (fiber, 2)),
                 Piece("Fence", "Clôture", BuildShape.Fence, new Color(0.90f, 0.75f, 0.55f), (wood, 2)),
                 Piece("FenceGate", "Portillon", BuildShape.FenceGate, new Color(0.90f, 0.75f, 0.55f), (wood, 3)),
+                Piece("Door", "Porte", BuildShape.Door, new Color(0.52f, 0.76f, 0.74f), (wood, 2)),
             };
 
             string dbPath = $"{DataFolder}/GameDatabase.asset";

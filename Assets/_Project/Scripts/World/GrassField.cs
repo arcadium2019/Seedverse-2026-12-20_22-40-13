@@ -183,7 +183,7 @@ namespace Seedverse.World
         }
 
         /// <summary>Touffe : 3 brins effilés croisés, 1 m de haut (mis à l'échelle par instance).</summary>
-        static Mesh BuildBladeMesh()
+        public static Mesh BuildBladeMesh()
         {
             var verts = new List<Vector3>();
             var uvs = new List<Vector2>();

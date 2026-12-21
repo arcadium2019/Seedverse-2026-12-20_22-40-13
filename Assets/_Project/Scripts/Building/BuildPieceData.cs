@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Seedverse.Building
 {
-    public enum BuildShape { Foundation, Wall, Doorway, Ceiling, Chest, Bed, FarmPlot, Fence, FenceGate }
+    public enum BuildShape { Foundation, Wall, Doorway, Ceiling, Chest, Bed, FarmPlot, Fence, FenceGate, Door }
 
     /// <summary>Une pièce de construction et son coût. Éditable sans code.</summary>
     [CreateAssetMenu(menuName = "Seedverse/Build Piece", fileName = "NewBuildPiece")]
