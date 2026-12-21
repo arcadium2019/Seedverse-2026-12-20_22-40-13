@@ -229,21 +229,45 @@ namespace Seedverse.World
         void MakeTree(Transform parent, Vector3 pos, System.Random rng, bool crystal)
         {
             var root = NewResource(parent, "Arbre", pos, rng, 0.8f, 1.3f);
-            Primitive(PrimitiveType.Cylinder, root, new Vector3(0, 1.4f, 0), new Vector3(0.45f, 1.4f, 0.45f),
-                new Color(0.62f, 0.45f, 0.35f));
+            var bark = new Color(0.62f, 0.45f, 0.35f);
+            float shade = Nuance(rng);
             Color leaves = crystal
-                ? Color.Lerp(new Color(1f, 0.70f, 0.85f), new Color(0.70f, 0.80f, 1f), (float)rng.NextDouble())
-                : Color.Lerp(new Color(0.45f, 0.80f, 0.45f), new Color(0.65f, 0.90f, 0.50f), (float)rng.NextDouble());
+                ? Color.Lerp(new Color(1f, 0.70f, 0.85f), new Color(0.70f, 0.80f, 1f), shade)
+                : Color.Lerp(new Color(0.45f, 0.80f, 0.45f), new Color(0.65f, 0.90f, 0.50f), shade);
             float c = 2.6f + (float)rng.NextDouble();
-            Primitive(PrimitiveType.Sphere, root, new Vector3(0, 3.4f, 0), new Vector3(c, c * 0.9f, c), leaves);
+
+            var model = NatureModel(crystal ? "CrystalTree" : "Tree", root, pos, m => m switch
+            {
+                "Bark" => bark,
+                "Leaf2" => Color.Lerp(leaves, Color.white, crystal ? 0.35f : 0.18f),
+                _ => leaves,
+            });
+            if (model != null)
+            {
+                var crown = model.transform.Find("Crown");
+                if (crown != null) crown.localScale *= c / 3.1f;
+                var trunk = root.gameObject.AddComponent<CapsuleCollider>();
+                trunk.center = new Vector3(0, 1.4f, 0);
+                trunk.height = 2.8f;
+                trunk.radius = 0.225f;
+                AddSphereCollider(root, new Vector3(0, 3.4f, 0), c * 0.5f);
+            }
+            else
+            {
+                Primitive(PrimitiveType.Cylinder, root, new Vector3(0, 1.4f, 0), new Vector3(0.45f, 1.4f, 0.45f), bark);
+                Primitive(PrimitiveType.Sphere, root, new Vector3(0, 3.4f, 0), new Vector3(c, c * 0.9f, c), leaves);
+            }
             SetupHarvest(root, wood, "Arbre", 6, 3, ToolKind.Axe, 90f);
         }
 
         void MakeRock(Transform parent, Vector3 pos, System.Random rng)
         {
             var root = NewResource(parent, "Rocher", pos, rng, 0.7f, 1.6f);
-            Primitive(PrimitiveType.Sphere, root, new Vector3(0, 0.3f, 0), new Vector3(1.4f, 0.9f, 1.2f),
-                Color.Lerp(new Color(0.70f, 0.70f, 0.78f), new Color(0.82f, 0.78f, 0.88f), (float)rng.NextDouble()));
+            var color = Color.Lerp(new Color(0.70f, 0.70f, 0.78f), new Color(0.82f, 0.78f, 0.88f), Nuance(rng));
+            if (NatureModel("Rock", root, pos, m => m == "Main2" ? ModelLibrary.Shade(color, 0.9f) : color) != null)
+                AddSphereCollider(root, new Vector3(0, 0.3f, 0), 0.7f);
+            else
+                Primitive(PrimitiveType.Sphere, root, new Vector3(0, 0.3f, 0), new Vector3(1.4f, 0.9f, 1.2f), color);
             SetupHarvest(root, stone, "Rocher", 8, 2, ToolKind.Pickaxe, 120f);
         }
 
@@ -310,14 +334,26 @@ namespace Seedverse.World
         void MakeBerryBush(Transform parent, Vector3 pos, System.Random rng)
         {
             var root = NewResource(parent, "Buisson à baies", pos, rng, 0.8f, 1.1f);
-            Primitive(PrimitiveType.Sphere, root, new Vector3(0, 0.5f, 0), new Vector3(1.3f, 1f, 1.3f), new Color(0.40f, 0.72f, 0.48f));
+            var leaves = new Color(0.40f, 0.72f, 0.48f);
             var berryColor = new Color(0.95f, 0.35f, 0.55f);
-            for (int i = 0; i < 6; i++)
+            var model = NatureModel("BerryBush", root, pos, m => m switch
             {
-                float a = i / 6f * Mathf.PI * 2f;
-                var b = Primitive(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * 0.55f, 0.55f + (i % 2) * 0.25f, Mathf.Sin(a) * 0.55f),
-                    Vector3.one * 0.22f, berryColor);
-                Destroy(b.GetComponent<Collider>());
+                "Sprig" => new Color(0.55f, 0.84f, 0.52f),
+                "Berry" => berryColor,
+                "White" => Color.white,
+                _ => leaves,
+            });
+            if (model != null) AddSphereCollider(root, new Vector3(0, 0.5f, 0), 0.65f);
+            else
+            {
+                Primitive(PrimitiveType.Sphere, root, new Vector3(0, 0.5f, 0), new Vector3(1.3f, 1f, 1.3f), leaves);
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i / 6f * Mathf.PI * 2f;
+                    var b = Primitive(PrimitiveType.Sphere, root, new Vector3(Mathf.Cos(a) * 0.55f, 0.55f + (i % 2) * 0.25f, Mathf.Sin(a) * 0.55f),
+                        Vector3.one * 0.22f, berryColor);
+                    Destroy(b.GetComponent<Collider>());
+                }
             }
             SetupHarvest(root, berries, "Buisson à baies", 1, 3, ToolKind.None, 120f);
             var h = root.GetComponent<Harvestable>();
@@ -325,6 +361,28 @@ namespace Seedverse.World
             h.bonusChance = 1f; // toujours des graines : 1 ou 2 (une chance sur deux)
             h.bonusMin = 1;
             h.bonusMax = 2;
+        }
+
+        const int NatureVariants = 3;
+
+        /// <summary>
+        /// Modèle 3D d'une ressource. La variante dépend de la position et non du tirage aléatoire :
+        /// une graine donne ainsi toujours la même île, avec les ressources aux mêmes endroits.
+        /// </summary>
+        static GameObject NatureModel(string baseName, Transform root, Vector3 pos, System.Func<string, Color> palette)
+        {
+            int variant = Mathf.FloorToInt(Mathf.Repeat(pos.x * 7.31f + pos.z * 3.77f, NatureVariants)) % NatureVariants;
+            return ModelLibrary.Instantiate(baseName + variant, root, palette);
+        }
+
+        /// <summary>Teinte tirée au sort, limitée à 6 valeurs pour partager les matériaux.</summary>
+        static float Nuance(System.Random rng) => Mathf.Round((float)rng.NextDouble() * 5f) / 5f;
+
+        static void AddSphereCollider(Transform root, Vector3 center, float radius)
+        {
+            var sphere = root.gameObject.AddComponent<SphereCollider>();
+            sphere.center = center;
+            sphere.radius = radius;
         }
 
         static Transform NewResource(Transform parent, string name, Vector3 pos, System.Random rng, float minScale, float maxScale)

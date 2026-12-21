@@ -25,8 +25,16 @@ namespace Seedverse.Farming
 
         void Start()
         {
-            foreach (var r in GetComponentsInChildren<Renderer>()) { _soil = r; break; }
+            _soil = FindSoil();
             RefreshVisual(true);
+        }
+
+        /// <summary>La terre change de couleur quand on l'arrose, pas le cadre en bois.</summary>
+        Renderer FindSoil()
+        {
+            var renderers = GetComponentsInChildren<Renderer>();
+            foreach (var r in renderers) if (r.name == "Soil") return r;
+            return renderers.Length > 0 ? renderers[0] : null;
         }
 
         void Update()
@@ -87,15 +95,19 @@ namespace Seedverse.Farming
         void RefreshVisual(bool force)
         {
             int stage = Crop == null ? -1 : IsRipe ? 3 : Mathf.Min(2, (int)(Growth * 3f));
-            if (_soil != null) _soil.sharedMaterial = MaterialLibrary.Get(Watered ? WetSoil : DrySoil);
-            if (!force && stage == _stage) return;
+            if (_soil != null) _soil.sharedMaterial = MaterialLibrary.GetNoOutline(Watered ? WetSoil : DrySoil);
+            if (!force && stage == _stage) { StretchPlants(); return; }
             _stage = stage;
 
             if (_plants != null) Destroy(_plants.gameObject);
+            _plants = null;
             if (Crop == null) return;
             _plants = new GameObject("Plantes").transform;
             _plants.SetParent(transform, false);
+            StretchPlants();
+            if (ModelLibrary.Instantiate($"Crop_{Crop.id}{stage}", _plants, CropColor, false) != null) return;
 
+            // Culture sans modèle : formes simples.
             float height = new[] { 0.15f, 0.35f, 0.6f, 0.7f }[stage];
             Color color = stage == 3 ? Crop.ripeColor : Crop.sproutColor;
             for (int x = -1; x <= 1; x++)
@@ -110,5 +122,23 @@ namespace Seedverse.Farming
                 go.GetComponent<Renderer>().sharedMaterial = MaterialLibrary.Get(color);
             }
         }
+
+        /// <summary>Entre deux étapes, la plante grandit doucement au lieu de changer d'un coup.</summary>
+        void StretchPlants()
+        {
+            if (_plants == null) return;
+            const float soil = 0.215f;
+            float height = _stage >= 3 ? 1f : Mathf.Lerp(0.75f, 1.1f, Growth * 3f - _stage);
+            _plants.localScale = new Vector3(1f, height, 1f);
+            _plants.localPosition = new Vector3(0f, soil * (1f - height), 0f); // le pied reste au ras de la terre
+        }
+
+        Color CropColor(string material) => material switch
+        {
+            "Sprout2" => Color.Lerp(Crop.sproutColor, new Color(0.92f, 1f, 0.6f), 0.35f),
+            "Ripe" => Crop.ripeColor,
+            "Ripe2" => ModelLibrary.Shade(Crop.ripeColor, 0.86f),
+            _ => Crop.sproutColor,
+        };
     }
 }

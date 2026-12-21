@@ -9,6 +9,7 @@ centred on the grid line and symmetric, so two neighbours share exactly the same
 """
 import math
 import os
+import random
 import sys
 
 import bmesh
@@ -23,6 +24,8 @@ PREVIEW = {
     "Wood": (0.84, 0.64, 0.47), "Wood2": (0.79, 0.59, 0.43), "WoodDark": (0.62, 0.45, 0.34),
     "Accent": (0.75, 0.68, 0.90), "AccentDark": (0.55, 0.48, 0.70), "Light": (1, 0.95, 0.9),
     "Eye": (0.12, 0.12, 0.18), "White": (1, 1, 1), "Pink": (1, 0.65, 0.7), "Metal": (0.45, 0.45, 0.55),
+    "Bark": (0.62, 0.45, 0.35), "Leaf": (0.55, 0.85, 0.48), "Leaf2": (0.68, 0.93, 0.58), "Berry": (0.95, 0.35, 0.55),
+    "Sprig": (0.55, 0.84, 0.52), "Sprout": (0.5, 0.81, 0.42), "Sprout2": (0.66, 0.9, 0.5), "Ripe": (0.98, 0.85, 0.45), "Ripe2": (0.9, 0.7, 0.35),
 }
 
 
@@ -108,6 +111,37 @@ class Model:
         bm.from_mesh(ev.to_mesh())
         bpy.data.objects.remove(o)
         return self.add(bm, mat, True)
+
+    def tube(self, path, radii, mat, seg=9, smooth=True):
+        """Bent, tapered trunk or branch."""
+        bm = bmesh.new()
+        rings = []
+        for k, (c, r) in enumerate(zip(path, radii)):
+            c = Vector(c)
+            d = Vector(path[min(k + 1, len(path) - 1)]) - Vector(path[max(k - 1, 0)])
+            q = d.to_track_quat("Z", "Y")
+            rings.append([bm.verts.new(c + q @ Vector((math.cos(a) * r, math.sin(a) * r, 0)))
+                          for a in (i / seg * 2 * math.pi for i in range(seg))])
+        for a, b in zip(rings, rings[1:]):
+            for i in range(seg):
+                bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+        return self.add(bm, mat, smooth)
+
+    def hull(self, points, mat, bevel=0.0, flat=0.12):
+        """Faceted convex shape (rocks, crystals)."""
+        bm = bmesh.new()
+        for q in points:
+            bm.verts.new(q)
+        res = bmesh.ops.convex_hull(bm, input=list(bm.verts))
+        junk = {e for e in res["geom_interior"] + res["geom_unused"] if isinstance(e, bmesh.types.BMVert) and e.is_valid}
+        bmesh.ops.delete(bm, geom=list(junk), context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=flat, verts=list(bm.verts), edges=list(bm.edges))
+        if bevel > 0:
+            bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, offset_type="OFFSET", segments=1, profile=0.5,
+                            affect="EDGES", clamp_overlap=True)
+        return self.add(bm, mat, False)
 
     def build(self, convert=True):
         me = bpy.data.meshes.new(self.name)
@@ -373,7 +407,252 @@ def picoti():
     export("Picoti", parts)
 
 
+# ---------------------------------------------------------------- nature
+# Collisions stay those of the first prototype (see IslandGenerator): trunk r 0.225, crown sphere at y 3.4,
+# rock sphere r 0.7 at y 0.3, bush sphere r 0.65 at y 0.5. The shapes below are sized to match them.
+
+def trunk(bend, height=3.0):
+    m = Model("Trunk", (0, 1.4, 0))
+    bx, bz = bend
+    path = [(0, -0.25, 0), (0, 0.12, 0), (bx * 0.3, 0.7, bz * 0.3), (bx, 1.6, bz), (bx * 0.4, height, bz * 0.4)]
+    m.tube(path, [0.40, 0.29, 0.21, 0.18, 0.13], "Bark")
+    for i in range(4):  # roots
+        a = i * math.pi / 2 + 0.5
+        d = Vector((math.cos(a), 0, math.sin(a)))
+        m.tube([d * 0.12 + Vector((0, 0.30, 0)), d * 0.32 + Vector((0, 0.09, 0)), d * 0.56 + Vector((0, -0.10, 0))],
+               [0.11, 0.10, 0.04], "Bark", seg=6)
+    return m
+
+
+def tree(name, bend, puffs, tufts):
+    t = trunk(bend)
+    t.tube([(bend[0] * 0.9, 1.75, bend[1] * 0.9), (0.45, 2.25, 0.15), (0.75, 2.7, 0.25)], [0.09, 0.07, 0.05], "Bark", seg=6)
+    crown = Model("Crown", (0, 3.4, 0))
+    crown.cloud([(Vector((0, 3.4, 0)) + Vector(c), r) for c, r in puffs], "Leaf", 0.21, 2)
+    crown.cloud([(Vector((0, 3.4, 0)) + Vector(c), r) for c, r in tufts], "Leaf2", 0.19, 2)
+    export(name, [t, crown])
+
+
+def trees():
+    tree("Tree0", (0.10, 0.05),
+         [((0, 0.1, 0), 1.15), ((0.85, -0.25, 0.2), 0.72), ((-0.75, -0.2, 0.45), 0.75), ((-0.15, -0.3, -0.9), 0.70), ((0.3, -0.25, 0.9), 0.62)],
+         [((0.25, 0.85, 0.15), 0.62), ((-0.45, 0.62, -0.25), 0.52)])
+    tree("Tree1", (-0.14, 0.08),
+         [((0, -0.45, 0), 1.0), ((0.6, -0.55, -0.35), 0.72), ((-0.6, -0.5, 0.3), 0.75), ((0, 0.45, 0), 0.92), ((0.1, -0.5, 0.75), 0.6)],
+         [((0.05, 1.15, 0), 0.62), ((0.45, 0.35, 0.55), 0.45), ((-0.55, 0.4, -0.35), 0.45)])
+    tree("Tree2", (0.18, -0.10),
+         [((0, -0.05, 0), 0.95), ((1.0, -0.2, 0.25), 0.72), ((-0.95, -0.15, -0.3), 0.75), ((0.2, -0.2, -1.0), 0.70), ((-0.25, -0.25, 1.0), 0.70)],
+         [((0.65, 0.42, 0.1), 0.55), ((-0.5, 0.48, 0.1), 0.62), ((0.05, 0.55, -0.5), 0.5)])
+
+
+def crystal(m, base, direction, length, r, mat, rng):
+    """Six-sided shard growing from `base`."""
+    q = Vector(direction).normalized().to_track_quat("Z", "Y")
+    pts = []
+    turn = rng.random()
+    for h, k in ((0, 0.55), (0.62, 1.0)):
+        for i in range(6):
+            a = (i / 6 + turn) * 2 * math.pi
+            pts.append(Vector((math.cos(a) * r * k, math.sin(a) * r * k, h * length)))
+    pts.append(Vector((r * 0.15, 0, length)))
+    m.hull([Vector(base) + q @ v for v in pts], mat, 0.025)
+
+
+def crystal_trees():
+    for n in range(3):
+        rng = random.Random(40 + n)
+        t = trunk(((0.12, 0.06), (-0.15, 0.1), (0.05, -0.16))[n], 3.2)
+        crown = Model("Crown", (0, 3.4, 0))
+        c = Vector((0, 3.05, 0))
+        count = (13, 15, 14)[n]
+        for i in range(count):
+            y = 1 - 1.35 * (i + 0.5) / count
+            a = i * math.pi * (3 - math.sqrt(5)) + n
+            h = math.sqrt(max(0, 1 - y * y))
+            d = Vector((math.cos(a) * h, y + 0.12, math.sin(a) * h))
+            tall = (1.0, 1.25, 0.85)[n] if y > 0.5 else (1.0, 0.85, 1.15)[n]
+            length = (1.45 + rng.random() * 0.35) * tall
+            crystal(crown, c + d * 0.12, d, length, 0.40 + rng.random() * 0.10, "Leaf2" if i % 3 == 0 else "Leaf", rng)
+        export(f"CrystalTree{n}", [t, crown])
+
+
+def boulder(m, c, r, mat, rng, count=17, bevel=0.035):
+    pts = []
+    for i in range(count):
+        y = 1 - 2 * (i + 0.5) / count
+        a = i * math.pi * (3 - math.sqrt(5)) + rng.random() * 0.7
+        h = math.sqrt(1 - y * y)
+        k = 0.86 + rng.random() * 0.24
+        pts.append(Vector(c) + Vector((math.cos(a) * h * r[0], max(-0.75, min(0.86, y)) * r[1], math.sin(a) * h * r[2])) * k)
+    m.hull(pts, mat, bevel, flat=0.33)
+
+
+def rocks():
+    layouts = [
+        [((0, 0.30, 0), (0.76, 0.76, 0.66), "Main"), ((0.58, 0.10, 0.36), (0.28, 0.27, 0.26), "Main2")],
+        [((-0.16, 0.30, 0), (0.60, 0.80, 0.60), "Main"), ((0.36, 0.16, 0.14), (0.45, 0.50, 0.46), "Main2"), ((-0.1, 0.05, 0.62), (0.20, 0.20, 0.20), "Main")],
+        [((0, 0.18, 0), (0.80, 0.58, 0.68), "Main"), ((-0.12, 0.62, -0.05), (0.48, 0.40, 0.42), "Main2"), ((-0.60, 0.08, 0.36), (0.24, 0.25, 0.22), "Main")],
+    ]
+    for n, layout in enumerate(layouts):
+        rng = random.Random(7 + n)
+        m = Model("Rock", (0, 0.3, 0))
+        for c, r, mat in layout:
+            boulder(m, c, r, mat, rng, 17 if r[0] > 0.4 else 11, 0.04 if r[0] > 0.4 else 0.02)
+        export(f"Rock{n}", [m])
+
+
+def bushes():
+    from mathutils.bvhtree import BVHTree
+    for n in range(3):
+        rng = random.Random(90 + n)
+        c = Vector((0, 0.46, 0))
+        balls = [(c, 0.44)]
+        for i in range(8):
+            a = i / 8 * 2 * math.pi + n
+            balls.append((c + Vector((math.cos(a) * 0.34, (-0.12, 0.14)[i % 2], math.sin(a) * 0.34)), 0.27 + rng.random() * 0.06))
+        balls.append((c + Vector((0.05 * n - 0.05, 0.34, 0.04)), 0.30))
+        m = Model("Bush", c)
+        m.cloud(balls, "Leaf", 0.095, 2)
+        surface = BVHTree.FromPolygons(m.verts, m.faces)
+        # Little leaves poking out, then berries sitting on the surface in groups of two or three.
+        for i in range(12):
+            y = 0.95 - 1.1 * (i + 0.5) / 12
+            a = i * 2.4 + n
+            d = Vector((math.cos(a) * math.sqrt(1 - y * y), y, math.sin(a) * math.sqrt(1 - y * y)))
+            hit = surface.ray_cast(c + d * 3, -d)[0]
+            side = d.cross(Vector((0, 1, 0.01))).normalized()
+            up = side.cross(d).normalized()
+            tip = d * 0.20 + up * 0.13
+            pts = [hit - d * 0.05, hit + tip, hit + tip * 0.45 + side * 0.085, hit + tip * 0.45 - side * 0.085, hit + tip * 0.5 + d * 0.02]
+            m.hull(pts, "Sprig")
+        for i in range(6):
+            y = (0.55, 0.05, 0.32)[i % 3]
+            a = i / 6 * 2 * math.pi + n * 0.5
+            for k in range(3 if i % 2 == 0 else 2):
+                b = a + (k - 1) * 0.24
+                yy = y + (0.20 if k == 1 else 0)
+                d = Vector((math.cos(b) * math.sqrt(1 - yy * yy), yy, math.sin(b) * math.sqrt(1 - yy * yy)))
+                p = surface.ray_cast(c + d * 3, -d)[0] + d * 0.035
+                r = 0.078 + rng.random() * 0.014
+                m.ball(p, r, "Berry", seg=10, rings=7)
+                m.ball(p + (d + Vector((0, 0.8, 0))).normalized() * r * 0.86, r * 0.24, "White", seg=6, rings=4)
+        export(f"BerryBush{n}", [m])
+
+
+# ---------------------------------------------------------------- farming
+# One mesh per plot and per growth stage (0 sprout, 1 young, 2 tall, 3 ripe): Crop_<crop id><stage>.fbx.
+
+SPOTS = [(x * 0.6, z * 0.6) for x in (-1, 0, 1) for z in (-1, 0, 1)]
+SOIL_Y = 0.215
+
+
+def farm_plot():
+    rng = random.Random(3)
+    f = Model("Frame", (0, 0.1, 0))
+    for s in (-1, 1):
+        lo, hi = sorted((s * 0.90, s * 0.98))
+        f.box((-0.92, -0.30, lo), (0.92, 0.27, hi), "Wood" if s > 0 else "Wood2", 0.015)
+        f.box((lo, -0.30, -0.92), (hi, 0.27, 0.92), "Wood2" if s > 0 else "Wood", 0.015)
+        for t in (-1, 1):
+            f.box((s * 0.94 - 0.06, -0.30, t * 0.94 - 0.06), (s * 0.94 + 0.06, 0.33, t * 0.94 + 0.06), "WoodDark", 0.02)
+    soil = Model("Soil", (0, 0.1, 0))
+    soil.box((-0.92, -0.30, -0.92), (0.92, 0.165, 0.92), "Main", 0)  # high enough to hide sloping ground
+    for z in (-0.6, 0, 0.6):  # one rounded ridge per row of plants
+        xs = [-0.92 + 1.84 * i / 12 for i in range(13)]
+        soil.tube([Vector((x, -0.025, z + rng.uniform(-0.012, 0.012))) for x in xs],
+                  [rng.uniform(0.243, 0.262) for _ in xs], "Main", seg=16)
+    for _ in range(16):  # crumbs in the furrows
+        x, z, r = rng.uniform(-0.82, 0.82), rng.choice((-0.3, 0.3)) + rng.uniform(-0.05, 0.05), rng.uniform(0.02, 0.04)
+        soil.hull([Vector((x, 0.175, z)) + Vector((a, b * 0.7, c)) * r for a, b, c in
+                   ((1, 0, 0), (-1, 0, 0.2), (0, 1, 0), (0, -1, 0), (0.2, 0, 1), (0, 0, -1))], "Main")
+    export("FarmPlot", [f, soil])
+
+
+def blade(m, base, yaw, length, lean, width, mat):
+    """Thin bent leaf: two flat closed wedges."""
+    out, side = Vector((math.sin(yaw), 0, math.cos(yaw))), Vector((math.cos(yaw), 0, -math.sin(yaw)))
+    base = Vector(base)
+    mid = base + Vector((0, length * 0.6, 0)) + out * lean * 0.35
+    tip = base + Vector((0, length, 0)) + out * lean
+    thick = out * width * 0.18
+    m.hull([base - side * width * 0.3, base + side * width * 0.3, mid - side * width * 0.5, mid + side * width * 0.5, mid + thick, base + thick], mat)
+    m.hull([mid - side * width * 0.5, mid + side * width * 0.5, mid + thick, tip], mat)
+
+
+def wheat():
+    for stage in range(4):
+        rng = random.Random(11)
+        m = Model("Plants", (0, 0.2, 0))
+        for px, pz in SPOTS:
+            c = Vector((px + rng.uniform(-0.04, 0.04), SOIL_Y, pz + rng.uniform(-0.03, 0.03)))
+            turn = rng.uniform(0, 6.28)
+            if stage < 2:
+                n, size, width = ((3, 0.15, 0.045), (6, 0.36, 0.055))[stage]
+                for i in range(n):
+                    a = turn + i * 2.4
+                    blade(m, c + Vector((math.sin(a), 0, math.cos(a))) * 0.03 * stage, a, size * rng.uniform(0.8, 1.1),
+                          size * rng.uniform(0.25, 0.5), width, "Sprout2" if i % 3 == 0 else "Sprout")
+                continue
+            ripe = stage == 3
+            stem, head = ("Ripe2", "Ripe") if ripe else ("Sprout", "Sprout2")
+            for i in range(4):
+                a = turn + i * 1.57 + rng.uniform(-0.3, 0.3)
+                out = Vector((math.sin(a), 0, math.cos(a)))
+                h = (0.50 if ripe else 0.42) * rng.uniform(0.88, 1.1)
+                bend = 0.09 if ripe else 0.03
+                p0, p1, p2 = c + out * 0.03, c + out * 0.06 + Vector((0, h * 0.6, 0)), c + out * (0.08 + bend * 0.5) + Vector((0, h, 0))
+                m.tube([p0, p1, p2], [0.012, 0.011, 0.009], stem, seg=4)
+                d = (out * (0.55 if ripe else 0.12) + Vector((0, 1, 0))).normalized()
+                k, l = (1.0, 0.25) if ripe else (0.7, 0.17)
+                radii = [0.012, 0.042, 0.030, 0.046, 0.032, 0.042, 0.026, 0.028, 0.004]
+                m.tube([p2 + d * l * j / 8 - Vector((0, 1, 0)) * (0.05 * (j / 8) ** 2 if ripe else 0) for j in range(9)], [r * k for r in radii], head, seg=6, smooth=False)
+                if i % 2 == 0:
+                    blade(m, p0, a + 0.8, h * 0.75, 0.17, 0.05, stem if ripe else "Sprout")
+        export(f"Crop_wheat{stage}", [m])
+
+
+def carrot():
+    for stage in range(4):
+        rng = random.Random(23)
+        m = Model("Plants", (0, 0.2, 0))
+        for px, pz in SPOTS:
+            c = Vector((px + rng.uniform(-0.03, 0.03), SOIL_Y, pz + rng.uniform(-0.03, 0.03)))
+            turn = rng.uniform(0, 6.28)
+            if stage == 0:
+                m.tube([c, c + Vector((0, 0.08, 0))], [0.012, 0.010], "Sprout", seg=5)
+                for s in (0, math.pi):
+                    d = Vector((math.sin(turn + s), 0.45, math.cos(turn + s)))
+                    m.ball(c + Vector((0, 0.085, 0)) + d * 0.045, (0.032, 0.012, 0.058), "Sprout2", rot=(-0.35, turn + s, 0), seg=8, rings=5)
+                continue
+            top = c.copy()
+            if stage == 3:  # the orange shoulder shows above the ground
+                r = rng.uniform(0.085, 0.10)
+                m.tube([c + Vector((0, y, 0)) for y in (-0.10, 0.02, 0.075, 0.105, 0.110)], [r * 0.8, r, r * 0.86, r * 0.5, r * 0.2], "Ripe", seg=10)
+                m.tube([c + Vector((0, y, 0)) for y in (0.028, 0.036, 0.044)], [r * 0.99, r * 1.03, r * 0.96], "Ripe2", seg=10)
+                top.y += 0.10
+            n, size = ((4, 0.21), (6, 0.36), (6, 0.42))[stage - 1]
+            for i in range(n):
+                a = turn + i * 2 * math.pi / n + rng.uniform(-0.2, 0.2)
+                out, side = Vector((math.sin(a), 0, math.cos(a))), Vector((math.cos(a), 0, -math.sin(a)))
+                l = size * rng.uniform(0.85, 1.1)
+                at = lambda t: top + out * l * (0.12 * t + 0.42 * t * t) + Vector((0, l * (1.05 * t - 0.2 * t * t), 0))
+                m.tube([at(0), at(0.5), at(0.95)], [0.011, 0.008, 0.004], "Sprout", seg=4)
+                for t, w in ((0.4, 0.75), (0.62, 1.0), (0.82, 0.75)):
+                    p, along = at(t), (at(t + 0.1) - at(t)).normalized()
+                    w *= l * 0.27
+                    for s in (-1, 1):
+                        e = p + side * s * w + along * w * 0.75
+                        mid = (p + e) / 2
+                        q = along * w * 0.33
+                        m.hull([p, e, mid + q, mid - q, mid + out.cross(side) * -0.008], "Sprout2" if t > 0.6 else "Sprout")
+                e = at(0.9)
+                along = (at(1.0) - at(0.9)).normalized()
+                w = l * 0.09
+                m.hull([e, e + along * w * 2.6, e + along * w + side * w, e + along * w - side * w, e + along * w + out * 0.01], "Sprout2")
+        export(f"Crop_carrot{stage}", [m])
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
-for build in (foundation, wall, doorway, door, ceiling, moumou, picoti):
+for build in (foundation, wall, doorway, door, ceiling, moumou, picoti, trees, crystal_trees, rocks, bushes, farm_plot, wheat, carrot):
     build()
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), "SeedverseModels.blend"))

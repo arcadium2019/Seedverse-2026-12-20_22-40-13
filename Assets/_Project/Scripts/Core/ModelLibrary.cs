@@ -13,7 +13,7 @@ namespace Seedverse.Core
     {
         static readonly HashSet<string> _missing = new();
         /// <summary>Petits détails : un contour les transformerait en gros pâtés noirs.</summary>
-        static readonly HashSet<string> NoOutline = new() { "Eye", "White", "Pink", "Metal" };
+        static readonly HashSet<string> NoOutline = new() { "Eye", "White", "Pink", "Metal", "Berry", "Sprig" };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => _missing.Clear();

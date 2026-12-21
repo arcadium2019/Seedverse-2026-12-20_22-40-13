@@ -62,7 +62,7 @@ namespace Seedverse.Building
                     Cube(root.transform, new Vector3(0, 0.78f, 0), new Vector3(1.25f, 0.16f, 0.75f), dark);
                     break;
                 case BuildShape.FarmPlot:
-                    Cube(root.transform, new Vector3(0, 0.1f, 0), new Vector3(2f, 0.2f, 2f), new Color(0.62f, 0.45f, 0.33f));
+                    Solid(root.transform, "FarmPlot", new Color(0.62f, 0.45f, 0.33f), (new Vector3(0, 0.1f, 0), new Vector3(2f, 0.2f, 2f)));
                     break;
                 case BuildShape.Fence:
                     Cube(root.transform, new Vector3(-1.9f, 0.6f, 0), new Vector3(0.2f, 1.2f, 0.2f), dark);
