@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3b83f73def6624419e5b059924a91b8, type: 3}
+  m_Name: GameDatabase
+  m_EditorClassIdentifier: Assembly-CSharp::Seedverse.Data.GameDatabase
+  items:
+  - {fileID: 11400000, guid: e843aca9e9335af4b87c2d55feb9d3f5, type: 2}
+  - {fileID: 11400000, guid: 7486fa2bafd23514590cd9eb1ca0369d, type: 2}
+  - {fileID: 11400000, guid: cfc3cd3d7cbc5a64bb907dc28f633386, type: 2}
+  - {fileID: 11400000, guid: 86906270500cf114a9e683e9ba0dc551, type: 2}
+  - {fileID: 11400000, guid: a03b1e2aaac05364fa70089da29dce0c, type: 2}
+  - {fileID: 11400000, guid: 8914f6b52962c7047b9757d6873f8329, type: 2}
+  - {fileID: 11400000, guid: 4c8380439cc2ed342841ccf3d5f5bcb0, type: 2}
+  - {fileID: 11400000, guid: 58d6586d0b7ffbb46b2b6523f17dd333, type: 2}
+  - {fileID: 11400000, guid: 49de55c7e39b380499ab2a4c5b0e83b3, type: 2}
+  - {fileID: 11400000, guid: 2f19b49ce5f97174785699bf699f8ba2, type: 2}
+  - {fileID: 11400000, guid: 88d0caab846649340bdf0e20f62eccb9, type: 2}
+  - {fileID: 11400000, guid: 83a5b3e057751434086d746e880e299a, type: 2}
+  - {fileID: 11400000, guid: 7c119e022a9a00c47974f6cbf7974138, type: 2}
+  - {fileID: 11400000, guid: b8564f09e59d6134b9095d01f74b8331, type: 2}
+  recipes:
+  - {fileID: 11400000, guid: 25e877803db4fff468fdf76ffd7b5c91, type: 2}
+  - {fileID: 11400000, guid: b8875c0d1c01ed749b748199e8cddb96, type: 2}
+  - {fileID: 11400000, guid: 76fde55dd0e1f7f488cbf163fa57ebd4, type: 2}
+  - {fileID: 11400000, guid: 000fad7d5adcf1c44b45b6645631c872, type: 2}
+  buildPieces:
+  - {fileID: 11400000, guid: ab124d1bc71ba724a9595019cc500fbd, type: 2}
+  - {fileID: 11400000, guid: fa2fe58d1a6296348aa0e2b64f4f9acf, type: 2}
+  - {fileID: 11400000, guid: cfbf5ffd252821340bf81b293fc280f7, type: 2}
+  - {fileID: 11400000, guid: f3e3017727f20824f89e3f04601b582e, type: 2}
+  - {fileID: 11400000, guid: 4e5f1602df804b64ebedb51869883553, type: 2}
+  - {fileID: 11400000, guid: d57225b12daa8ca4fac64adae3281fd4, type: 2}
+  - {fileID: 11400000, guid: 990159f10e9bebe4d987cb4f86da4fd4, type: 2}
+  - {fileID: 11400000, guid: ff6c6dafc6a3582498af8b362a6d9d92, type: 2}
+  - {fileID: 11400000, guid: 361c5ad6b854adc43a1bc4b81487ce0e, type: 2}
+  crops:
+  - {fileID: 11400000, guid: da05997c21b3e40429110d22b42f81f1, type: 2}
+  - {fileID: 11400000, guid: f4cfab1a077446c43bbd9f3851297bb3, type: 2}
+  creatures:
+  - {fileID: 11400000, guid: 18f467436f3f88a4f8fc485438c0d94c, type: 2}
+  - {fileID: 11400000, guid: af97e42fc51c23743a0250448d0616d6, type: 2}

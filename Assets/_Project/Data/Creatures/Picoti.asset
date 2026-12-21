@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fab4c0a017fe8dd4c85c41de4a9efff1, type: 3}
+  m_Name: Picoti
+  m_EditorClassIdentifier: Assembly-CSharp::Seedverse.Creatures.CreatureData
+  id: picoti
+  displayName: Picoti
+  shape: 1
+  color: {r: 1, g: 0.85, b: 0.6, a: 1}
+  accentColor: {r: 1, g: 0.55, b: 0.4, a: 1}
+  favoriteFood: {fileID: 11400000, guid: 86906270500cf114a9e683e9ba0dc551, type: 2}
+  feedsToTame: 3
+  product: {fileID: 11400000, guid: 2f19b49ce5f97174785699bf699f8ba2, type: 2}
+  productMinutes: 4
+  dropsProductOnGround: 1
+  happyMinutes: 10
+  breedCooldownMinutes: 6
+  growUpMinutes: 10
+  maxPerPen: 8
+  spawnBiome: 2
+  herds: 3
+  perHerd: 3

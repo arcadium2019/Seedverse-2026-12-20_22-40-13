@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9c3732b71a98ae34b861e9774ac17c5d, type: 3}
+  m_Name: Carrot
+  m_EditorClassIdentifier: Assembly-CSharp::Seedverse.Farming.CropData
+  id: carrot
+  displayName: Carotte
+  seed: {fileID: 11400000, guid: 58d6586d0b7ffbb46b2b6523f17dd333, type: 2}
+  product: {fileID: 11400000, guid: 8914f6b52962c7047b9757d6873f8329, type: 2}
+  productCount: 3
+  seedsReturned: 1
+  growMinutes: 6
+  sproutColor: {r: 0.45, g: 0.8, b: 0.45, a: 1}
+  ripeColor: {r: 1, g: 0.58, b: 0.3, a: 1}

@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fab4c0a017fe8dd4c85c41de4a9efff1, type: 3}
+  m_Name: Moumou
+  m_EditorClassIdentifier: Assembly-CSharp::Seedverse.Creatures.CreatureData
+  id: moumou
+  displayName: Moumou
+  shape: 0
+  color: {r: 0.98, g: 0.93, b: 0.97, a: 1}
+  accentColor: {r: 0.75, g: 0.68, b: 0.9, a: 1}
+  favoriteFood: {fileID: 11400000, guid: a03b1e2aaac05364fa70089da29dce0c, type: 2}
+  feedsToTame: 3
+  product: {fileID: 11400000, guid: 49de55c7e39b380499ab2a4c5b0e83b3, type: 2}
+  productMinutes: 4
+  happyMinutes: 10
+  breedCooldownMinutes: 6
+  growUpMinutes: 10
+  maxPerPen: 8
+  spawnBiome: 1
+  herds: 3
+  perHerd: 3

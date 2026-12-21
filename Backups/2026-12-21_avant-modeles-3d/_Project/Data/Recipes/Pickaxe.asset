@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f05c91212145e644c8278b44d9e97f0a, type: 3}
+  m_Name: Pickaxe
+  m_EditorClassIdentifier: Assembly-CSharp::Seedverse.Inventory.RecipeData
+  displayName: Pioche
+  result: {fileID: 11400000, guid: 83a5b3e057751434086d746e880e299a, type: 2}
+  resultCount: 1
+  ingredients:
+  - item: {fileID: 11400000, guid: e843aca9e9335af4b87c2d55feb9d3f5, type: 2}
+    amount: 3
+  - item: {fileID: 11400000, guid: 7486fa2bafd23514590cd9eb1ca0369d, type: 2}
+    amount: 2
